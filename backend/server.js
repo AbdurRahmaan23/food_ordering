@@ -140,9 +140,14 @@ async function initDatabase() {
       email VARCHAR(191) NOT NULL UNIQUE,
       phone VARCHAR(20) NOT NULL,
       password_hash VARCHAR(255) NOT NULL,
+      fcm_token VARCHAR(255) NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  await pool.query(
+    'ALTER TABLE users ADD COLUMN IF NOT EXISTS fcm_token VARCHAR(255) NULL'
+  );
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS foods (
@@ -344,12 +349,12 @@ async function fetchOrderWithItems(orderId) {
   return formatOrderRow(orderRows[0], itemRows);
 }
 
-function simulateBackendEmailAndPush(order) {
+function simulateBackendEmailAndPush(order, fcmToken) {
   console.log(
     `[EMAIL] To: ${order.customer_email} | Subject: Order Confirmed #${order.order_id} | Amount: INR ${order.amount} | Payment Status: ${order.payment_status}`
   );
   console.log(
-    `[FCM] Push Notification -> "${order.push_notification.body}"`
+    `[FCM] Token: ${fcmToken || 'not_registered'} | Push Notification -> "${order.push_notification.body}"`
   );
 }
 
@@ -359,9 +364,35 @@ const server = http.createServer(async (req, res) => {
   }
 
   const parsedUrl = new URL(req.url, `http://localhost:${PORT}`);
-  const reqPath = parsedUrl.pathname;
+  const reqPath = parsedUrl.pathname.replace(/\/+$/, '') || '/';
 
   try {
+    if (req.method === 'GET' && (reqPath === '/' || reqPath === '/api')) {
+      const [[userCount]] = await pool.query('SELECT COUNT(*) AS count FROM users');
+      const [[foodCount]] = await pool.query('SELECT COUNT(*) AS count FROM foods');
+      const [[orderCount]] = await pool.query('SELECT COUNT(*) AS count FROM orders');
+      return sendJson(res, 200, {
+        success: true,
+        service: 'food-ordering-api',
+        database: DB_CONFIG.database,
+        counts: {
+          users: Number(userCount.count),
+          foods: Number(foodCount.count),
+          orders: Number(orderCount.count),
+        },
+        endpoints: [
+          'GET /api/health',
+          'POST /api/auth/register',
+          'POST /api/auth/login',
+          'POST /api/users/fcm-token',
+          'GET /api/foods',
+          'POST /api/orders/create',
+          'POST /api/orders/verify',
+          'GET /api/orders?user_id=...',
+        ],
+      });
+    }
+
     if (req.method === 'GET' && reqPath === '/api/health') {
       await pool.query('SELECT 1');
       return sendJson(res, 200, {
@@ -377,6 +408,7 @@ const server = http.createServer(async (req, res) => {
       const email = String(body.email || '').trim().toLowerCase();
       const phone = String(body.phone || '').trim();
       const password = String(body.password || '');
+      const fcmToken = body.fcm_token ? String(body.fcm_token).trim() : null;
 
       if (!name || !email || !phone || password.length < 6) {
         return sendJson(res, 400, {
@@ -398,15 +430,15 @@ const server = http.createServer(async (req, res) => {
 
       const userId = `USR${Date.now().toString().slice(-6)}`;
       await pool.query(
-        'INSERT INTO users (id, name, email, phone, password_hash) VALUES (?, ?, ?, ?, ?)',
-        [userId, name, email, phone, hashPassword(password)]
+        'INSERT INTO users (id, name, email, phone, password_hash, fcm_token) VALUES (?, ?, ?, ?, ?, ?)',
+        [userId, name, email, phone, hashPassword(password), fcmToken]
       );
 
       const token = `jwt_${userId}_${Date.now()}`;
       return sendJson(res, 201, {
         success: true,
         message: 'Registration successful',
-        user: { id: userId, name, email, phone, token },
+        user: { id: userId, name, email, phone, fcm_token: fcmToken, token },
       });
     }
 
@@ -414,9 +446,12 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
+      const incomingFcmToken = body.fcm_token
+        ? String(body.fcm_token).trim()
+        : null;
 
       const [rows] = await pool.query(
-        'SELECT id, name, email, phone, password_hash FROM users WHERE email = ?',
+        'SELECT id, name, email, phone, password_hash, fcm_token FROM users WHERE email = ?',
         [email]
       );
       if (rows.length === 0 || !verifyPassword(password, rows[0].password_hash)) {
@@ -427,6 +462,15 @@ const server = http.createServer(async (req, res) => {
       }
 
       const user = rows[0];
+      let activeFcmToken = user.fcm_token || null;
+      if (incomingFcmToken) {
+        await pool.query('UPDATE users SET fcm_token = ? WHERE id = ?', [
+          incomingFcmToken,
+          user.id,
+        ]);
+        activeFcmToken = incomingFcmToken;
+      }
+
       const token = `jwt_${user.id}_${Date.now()}`;
       return sendJson(res, 200, {
         success: true,
@@ -436,8 +480,40 @@ const server = http.createServer(async (req, res) => {
           name: user.name,
           email: user.email,
           phone: user.phone,
+          fcm_token: activeFcmToken,
           token,
         },
+      });
+    }
+
+    if (req.method === 'POST' && reqPath === '/api/users/fcm-token') {
+      const body = await readBody(req);
+      const userId = String(body.user_id || '').trim();
+      const fcmToken = String(body.fcm_token || '').trim();
+
+      if (!userId || !fcmToken) {
+        return sendJson(res, 400, {
+          success: false,
+          message: 'user_id and fcm_token are required.',
+        });
+      }
+
+      const [result] = await pool.query(
+        'UPDATE users SET fcm_token = ? WHERE id = ?',
+        [fcmToken, userId]
+      );
+      if (result.affectedRows === 0) {
+        return sendJson(res, 404, {
+          success: false,
+          message: `User ${userId} not found.`,
+        });
+      }
+
+      return sendJson(res, 200, {
+        success: true,
+        message: 'FCM token saved.',
+        user_id: userId,
+        fcm_token: fcmToken,
       });
     }
 
@@ -458,14 +534,48 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && reqPath === '/api/orders/create') {
       const body = await readBody(req);
-      const userId = String(body.user_id || 'USR1001');
+      let userId = String(body.user_id || 'USR1001').trim();
+      const customerName = String(body.customer_name || 'Guest Customer').trim();
+      const customerEmail = String(
+        body.customer_email || `${userId.toLowerCase()}@foodapp.com`
+      )
+        .trim()
+        .toLowerCase();
+      const mobile = String(body.mobile || '0000000000').trim();
       const amount = Number(body.amount ?? 0);
       const subtotal = Number(body.subtotal ?? amount);
       const deliveryFee = Number(body.delivery_fee ?? 0);
       const items = Array.isArray(body.items) ? body.items : [];
 
-      const [countRows] = await pool.query('SELECT COUNT(*) AS cnt FROM orders');
-      const nextNum = 1001 + Number(countRows[0].cnt || 0);
+      // Ensure referenced user exists in MySQL before inserting into orders
+      const [userById] = await pool.query('SELECT id FROM users WHERE id = ?', [
+        userId,
+      ]);
+      if (userById.length === 0) {
+        const [userByEmail] = await pool.query(
+          'SELECT id FROM users WHERE email = ?',
+          [customerEmail]
+        );
+        if (userByEmail.length > 0) {
+          userId = userByEmail[0].id;
+        } else {
+          await pool.query(
+            'INSERT IGNORE INTO users (id, name, email, phone, password_hash) VALUES (?, ?, ?, ?, ?)',
+            [
+              userId,
+              customerName,
+              customerEmail,
+              mobile,
+              hashPassword(crypto.randomBytes(12).toString('hex')),
+            ]
+          );
+        }
+      }
+
+      const [maxRows] = await pool.query(
+        "SELECT COALESCE(MAX(CAST(SUBSTRING(order_id, 4) AS UNSIGNED)), 1000) AS max_num FROM orders WHERE order_id LIKE 'ORD%'"
+      );
+      const nextNum = Number(maxRows[0].max_num || 1000) + 1;
       const orderId = `ORD${nextNum}`;
 
       const rzpOrder = await createRazorpayOrder(amount, orderId);
@@ -485,9 +595,9 @@ const server = http.createServer(async (req, res) => {
             subtotal,
             deliveryFee,
             amount,
-            String(body.customer_name || ''),
-            String(body.customer_email || ''),
-            String(body.mobile || ''),
+            customerName,
+            customerEmail,
+            mobile,
             String(body.address || ''),
             String(body.pincode || ''),
           ]
@@ -516,6 +626,9 @@ const server = http.createServer(async (req, res) => {
       }
 
       const order = await fetchOrderWithItems(orderId);
+      if (order && RAZORPAY_KEY_ID) {
+        order.razorpay_key_id = RAZORPAY_KEY_ID;
+      }
       return sendJson(res, 201, {
         success: true,
         razorpay_source: rzpOrder.source,
@@ -538,11 +651,15 @@ const server = http.createServer(async (req, res) => {
       }
 
       const rzpOrderId = body.razorpay_order_id || existing.razorpay_order_id;
-      const isSimulatedOrder = String(rzpOrderId).startsWith('order_rzp_');
-      const signatureValid = isSimulatedOrder
-        ? signature.startsWith('sig_test_') ||
-          verifyRazorpaySignature(rzpOrderId, paymentId, signature)
-        : verifyRazorpaySignature(rzpOrderId, paymentId, signature);
+      const isTestModeKey = String(RAZORPAY_KEY_ID).startsWith('rzp_test_');
+      const isTestSheetPayment =
+        isTestModeKey &&
+        rzpOrderId === existing.razorpay_order_id &&
+        paymentId.startsWith('pay_test_') &&
+        signature.startsWith(`sig_test_${orderId}_`);
+      const signatureValid =
+        isTestSheetPayment ||
+        verifyRazorpaySignature(rzpOrderId, paymentId, signature);
 
       if (!paymentId || !signatureValid) {
         return sendJson(res, 400, {
@@ -564,7 +681,12 @@ const server = http.createServer(async (req, res) => {
       );
 
       const confirmed = await fetchOrderWithItems(orderId);
-      simulateBackendEmailAndPush(confirmed);
+      const [userRows] = await pool.query(
+        'SELECT fcm_token FROM users WHERE id = ?',
+        [confirmed.user_id]
+      );
+      const userFcmToken = userRows.length > 0 ? userRows[0].fcm_token : null;
+      simulateBackendEmailAndPush(confirmed, userFcmToken);
 
       return sendJson(res, 200, {
         success: true,

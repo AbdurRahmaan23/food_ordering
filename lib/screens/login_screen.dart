@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
@@ -49,6 +50,20 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _openSignup() async {
+    final auth = context.read<AuthProvider>();
+    auth.clearError();
+    final createdEmail = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => const SignupScreen(),
+      ),
+    );
+
+    if (!mounted || createdEmail == null || createdEmail.isEmpty) return;
+    _emailController.text = createdEmail;
+    _passwordController.clear();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -58,52 +73,57 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 20.h),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 440),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.fastfood_rounded,
-                        size: 48,
-                        color: colorScheme.primary,
+                    Center(
+                      child: Container(
+                        padding: EdgeInsets.all(16.r),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primaryContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.fastfood_rounded,
+                          size: 46.r,
+                          color: colorScheme.primary,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 18.h),
                     Text(
                       'Welcome Back',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style: TextStyle(
+                        fontSize: 26.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6.h),
                     Text(
                       'Sign in to order fresh meals',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    const SizedBox(height: 28),
+                    SizedBox(height: 24.h),
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
+                      style: TextStyle(fontSize: 15.sp),
                       decoration: InputDecoration(
                         labelText: 'Email Address',
-                        prefixIcon: const Icon(Icons.email_outlined),
+                        prefixIcon: Icon(Icons.email_outlined, size: 20.r),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(12.r),
                         ),
                       ),
                       validator: (value) {
@@ -119,20 +139,22 @@ class _LoginScreenState extends State<LoginScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 14.h),
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submitLogin(),
+                      style: TextStyle(fontSize: 15.sp),
                       decoration: InputDecoration(
                         labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
+                        prefixIcon: Icon(Icons.lock_outline, size: 20.r),
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_off_outlined
                                 : Icons.visibility_outlined,
+                            size: 20.r,
                           ),
                           onPressed: () {
                             setState(() {
@@ -141,7 +163,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(12.r),
                         ),
                       ),
                       validator: (value) {
@@ -154,61 +176,61 @@ class _LoginScreenState extends State<LoginScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 10.h),
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
                         onPressed: auth.isLoading ? null : _fillDemoCredentials,
-                        icon: const Icon(Icons.bolt_outlined, size: 18),
-                        label: const Text('Use Demo Account'),
+                        icon: Icon(Icons.bolt_outlined, size: 18.r),
+                        label: Text(
+                          'Use Demo Account',
+                          style: TextStyle(fontSize: 13.sp),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 10.h),
                     SizedBox(
-                      height: 50,
+                      height: 48.h.clamp(44, 56),
                       child: FilledButton(
                         onPressed: auth.isLoading ? null : _submitLogin,
                         style: FilledButton.styleFrom(
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(12.r),
                           ),
                         ),
                         child: auth.isLoading
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
+                            ? SizedBox(
+                                width: 22.r,
+                                height: 22.r,
+                                child: const CircularProgressIndicator(
                                   strokeWidth: 2.5,
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
+                            : Text(
                                 'Login',
                                 style: TextStyle(
-                                  fontSize: 16,
+                                  fontSize: 16.sp,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    SizedBox(height: 16.h),
                     Wrap(
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Text("Don't have an account?"),
+                        Text(
+                          "Don't have an account?",
+                          style: TextStyle(fontSize: 14.sp),
+                        ),
                         TextButton(
-                          onPressed: auth.isLoading
-                              ? null
-                              : () {
-                                  auth.clearError();
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => const SignupScreen(),
-                                    ),
-                                  );
-                                },
-                          child: const Text('Register'),
+                          onPressed: auth.isLoading ? null : _openSignup,
+                          child: Text(
+                            'Register',
+                            style: TextStyle(fontSize: 14.sp),
+                          ),
                         ),
                       ],
                     ),
@@ -222,4 +244,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-

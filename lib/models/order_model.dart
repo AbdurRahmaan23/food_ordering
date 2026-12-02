@@ -30,6 +30,7 @@ class OrderModel {
   final String orderId;
   final String userId;
   final String razorpayOrderId;
+  final String? razorpayKeyId;
   final String? paymentId;
   final double subtotal;
   final double deliveryFee;
@@ -51,6 +52,7 @@ class OrderModel {
     required this.orderId,
     required this.userId,
     required this.razorpayOrderId,
+    this.razorpayKeyId,
     this.paymentId,
     required this.subtotal,
     required this.deliveryFee,
@@ -76,6 +78,7 @@ class OrderModel {
       orderId: (json['order_id'] ?? '').toString(),
       userId: (json['user_id'] ?? '').toString(),
       razorpayOrderId: (json['razorpay_order_id'] ?? '').toString(),
+      razorpayKeyId: json['razorpay_key_id']?.toString(),
       paymentId: json['payment_id']?.toString(),
       subtotal: (json['subtotal'] as num?)?.toDouble() ??
           (json['amount'] as num).toDouble(),

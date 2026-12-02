@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
@@ -140,8 +141,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
       builder: (_) => RazorpayTestSheet(pendingOrder: pendingOrder),
     );
@@ -196,7 +197,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       try {
         _initRazorpaySdk();
         _razorpay!.open({
-          'key': ApiConfig.razorpayTestKey,
+          'key': pendingOrder.razorpayKeyId ?? ApiConfig.razorpayTestKey,
           'amount': (pendingOrder.amount * 100).round(),
           'name': 'FreshBites',
           'order_id': pendingOrder.razorpayOrderId,
@@ -224,228 +225,248 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Checkout')),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Delivery Details',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(20.r),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Delivery Details',
+                      style: TextStyle(
+                        fontSize: 20.sp,
                         fontWeight: FontWeight.bold,
                       ),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _nameController,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Full Name',
-                    prefixIcon: const Icon(Icons.person_outline),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter recipient name';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _mobileController,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.next,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(10),
-                  ],
-                  decoration: InputDecoration(
-                    labelText: 'Mobile Number',
-                    prefixText: '+91 ',
-                    prefixIcon: const Icon(Icons.phone_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    final mobile = value?.trim() ?? '';
-                    if (mobile.isEmpty) {
-                      return 'Please enter mobile number';
-                    }
-                    if (mobile.length != 10) {
-                      return 'Enter a valid 10-digit mobile number';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _addressController,
-                  maxLines: 3,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Delivery Address',
-                    alignLabelWithHint: true,
-                    prefixIcon: const Icon(Icons.location_on_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().length < 8) {
-                      return 'Please enter a complete delivery address';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _pincodeController,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(6),
-                  ],
-                  decoration: InputDecoration(
-                    labelText: 'Pincode',
-                    prefixIcon: const Icon(Icons.pin_drop_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    final pin = value?.trim() ?? '';
-                    if (pin.isEmpty) {
-                      return 'Please enter pincode';
-                    }
-                    if (pin.length != 6) {
-                      return 'Enter a valid 6-digit pincode';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 24),
-                Card(
-                  color: colorScheme.surfaceContainerLow,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Order Summary',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                    SizedBox(height: 16.h),
+                    TextFormField(
+                      controller: _nameController,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      style: TextStyle(fontSize: 15.sp),
+                      decoration: InputDecoration(
+                        labelText: 'Full Name',
+                        prefixIcon: Icon(Icons.person_outline, size: 20.r),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12.r),
                         ),
-                        const SizedBox(height: 10),
-                        ...cart.items.map(
-                          (item) => Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
-                            child: Row(
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Please enter recipient name';
+                        }
+                        return null;
+                      },
+                    ),
+                    SizedBox(height: 14.h),
+                    TextFormField(
+                      controller: _mobileController,
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.next,
+                      style: TextStyle(fontSize: 15.sp),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: 'Mobile Number',
+                        prefixText: '+91 ',
+                        prefixIcon: Icon(Icons.phone_outlined, size: 20.r),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      validator: (value) {
+                        final mobile = value?.trim() ?? '';
+                        if (mobile.isEmpty) {
+                          return 'Please enter mobile number';
+                        }
+                        if (mobile.length != 10) {
+                          return 'Enter a valid 10-digit mobile number';
+                        }
+                        return null;
+                      },
+                    ),
+                    SizedBox(height: 14.h),
+                    TextFormField(
+                      controller: _addressController,
+                      maxLines: 3,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.next,
+                      style: TextStyle(fontSize: 15.sp),
+                      decoration: InputDecoration(
+                        labelText: 'Delivery Address',
+                        alignLabelWithHint: true,
+                        prefixIcon:
+                            Icon(Icons.location_on_outlined, size: 20.r),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().length < 8) {
+                          return 'Please enter a complete delivery address';
+                        }
+                        return null;
+                      },
+                    ),
+                    SizedBox(height: 14.h),
+                    TextFormField(
+                      controller: _pincodeController,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      style: TextStyle(fontSize: 15.sp),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: 'Pincode',
+                        prefixIcon: Icon(Icons.pin_drop_outlined, size: 20.r),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      validator: (value) {
+                        final pin = value?.trim() ?? '';
+                        if (pin.isEmpty) {
+                          return 'Please enter pincode';
+                        }
+                        if (pin.length != 6) {
+                          return 'Enter a valid 6-digit pincode';
+                        }
+                        return null;
+                      },
+                    ),
+                    SizedBox(height: 22.h),
+                    Card(
+                      color: colorScheme.surfaceContainerLow,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14.r),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(16.r),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Order Summary',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 10.h),
+                            ...cart.items.map(
+                              (item) => Padding(
+                                padding: EdgeInsets.symmetric(vertical: 3.h),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${item.food.name} × ${item.quantity}',
+                                        style: TextStyle(fontSize: 14.sp),
+                                      ),
+                                    ),
+                                    Text(
+                                      '₹${item.totalPrice.toStringAsFixed(0)}',
+                                      style: TextStyle(fontSize: 14.sp),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Divider(height: 20.h),
+                            Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Expanded(
-                                  child: Text(
-                                    '${item.food.name} × ${item.quantity}',
-                                  ),
-                                ),
-                                Text('₹${item.totalPrice.toStringAsFixed(0)}'),
+                                Text('Subtotal',
+                                    style: TextStyle(fontSize: 14.sp)),
+                                Text('₹${cart.subtotal.toStringAsFixed(0)}',
+                                    style: TextStyle(fontSize: 14.sp)),
                               ],
                             ),
+                            SizedBox(height: 4.h),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('Delivery Fee',
+                                    style: TextStyle(fontSize: 14.sp)),
+                                Text(
+                                  cart.deliveryFee == 0
+                                      ? 'FREE'
+                                      : '₹${cart.deliveryFee.toStringAsFixed(0)}',
+                                  style: TextStyle(fontSize: 14.sp),
+                                ),
+                              ],
+                            ),
+                            Divider(height: 20.h),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Order Total',
+                                  style: TextStyle(
+                                    fontSize: 17.sp,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  '₹${cart.total.toStringAsFixed(0)}',
+                                  style: TextStyle(
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.bold,
+                                    color: colorScheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 22.h),
+                    SizedBox(
+                      height: 50.h.clamp(46, 58),
+                      child: FilledButton.icon(
+                        onPressed: orderProvider.isProcessingPayment
+                            ? null
+                            : _proceedToPayment,
+                        style: FilledButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
                           ),
                         ),
-                        const Divider(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('Subtotal'),
-                            Text('₹${cart.subtotal.toStringAsFixed(0)}'),
-                          ],
+                        icon: orderProvider.isProcessingPayment
+                            ? SizedBox(
+                                width: 20.r,
+                                height: 20.r,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(Icons.payment, size: 20.r),
+                        label: Text(
+                          orderProvider.isProcessingPayment
+                              ? 'Creating Order...'
+                              : 'Proceed to Payment (₹${cart.total.toStringAsFixed(0)})',
+                          style: TextStyle(
+                            fontSize: 15.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('Delivery Fee'),
-                            Text(
-                              cart.deliveryFee == 0
-                                  ? 'FREE'
-                                  : '₹${cart.deliveryFee.toStringAsFixed(0)}',
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Order Total',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              '₹${cart.total.toStringAsFixed(0)}',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: colorScheme.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton.icon(
-                    onPressed: orderProvider.isProcessingPayment
-                        ? null
-                        : _proceedToPayment,
-                    style: FilledButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    icon: orderProvider.isProcessingPayment
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.payment),
-                    label: Text(
-                      orderProvider.isProcessingPayment
-                          ? 'Creating Order...'
-                          : 'Proceed to Payment (₹${cart.total.toStringAsFixed(0)})',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

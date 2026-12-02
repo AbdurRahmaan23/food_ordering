@@ -16,9 +16,9 @@
 
 ## Razorpay Test Mode
 
-- `RAZORPAY_KEY_ID` (`rzp_test_YAZLh21TJ1Cfwx`) is used in both the backend and Flutter client (`lib/services/api_config.dart`).
-- `RAZORPAY_KEY_SECRET` stays strictly in `backend/.env` and is used to:
-  1. Create Razorpay orders via `POST https://api.razorpay.com/v1/orders`.
+- `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are stored strictly in `backend/.env` (excluded from Git via `.gitignore`).
+- `backend/.env` values are used to:
+  1. Create Razorpay orders via `POST https://api.razorpay.com/v1/orders` and return `razorpay_key_id` to the client at runtime.
   2. Verify payment signatures via HMAC-SHA256 in `POST /api/orders/verify` before marking an order `PAID` and `CONFIRMED` in MySQL.
 
 ## Demo Account

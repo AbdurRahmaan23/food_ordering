@@ -56,11 +56,46 @@ void main() {
       cart.clearCart();
       expect(cart.isEmpty, isTrue);
     });
+
+    test('ApiService saves and returns fcm_token on login and fcm-token route',
+        () async {
+      final apiService = ApiService(
+        dummyClient: DummyHttpClient(simulatedLatency: Duration.zero),
+        preferDummyApi: true,
+      );
+
+      final user = await apiService.login(
+        email: 'demo@foodapp.com',
+        password: 'password123',
+        fcmToken: 'fcm_test_token_001',
+      );
+      expect(user.fcmToken, 'fcm_test_token_001');
+
+      await apiService.saveFcmToken(
+        userId: user.id,
+        fcmToken: 'fcm_test_token_002',
+      );
+
+      final refreshed = await apiService.login(
+        email: 'demo@foodapp.com',
+        password: 'password123',
+      );
+      expect(refreshed.fcmToken, 'fcm_test_token_002');
+    });
   });
 
   group('FoodOrderingApp end-to-end with Provider & Dummy API', () {
-    testWidgets('login, load foods from dummy API, add to cart, checkout & confirm',
+    testWidgets(
+        'signup redirects to login screen, then login, browse, checkout & confirm',
         (WidgetTester tester) async {
+      // Simulate mobile phone viewport (390x844) matching ScreenUtil designSize.
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
       final apiService = ApiService(
         dummyClient: DummyHttpClient(simulatedLatency: Duration.zero),
         preferDummyApi: true,
@@ -71,12 +106,48 @@ void main() {
 
       // Starts on LoginScreen
       expect(find.text('Welcome Back'), findsOneWidget);
-      await tester.tap(find.text('Use Demo Account'));
-      await tester.pump();
+
+      // Navigate to SignupScreen and create a new account
+      await tester.tap(find.text('Register'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create Account'), findsWidgets);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full Name'),
+        'Aarav Sharma',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email Address'),
+        'aarav@example.com',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Mobile Number'),
+        '9876501234',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        'secret123',
+      );
+
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Create Account'),
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+      await tester.pumpAndSettle();
+
+      // Must return to LoginScreen (NOT auto-login to HomeScreen)
+      expect(find.text('Welcome Back'), findsOneWidget);
+      expect(find.text('FreshBites'), findsNothing);
+
+      // Login with newly created credentials
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        'secret123',
+      );
       await tester.tap(find.widgetWithText(FilledButton, 'Login'));
       await tester.pumpAndSettle();
 
-      // HomeScreen fetches foods from dummy REST API
+      // HomeScreen fetches foods from dummy REST API (and FCM token was saved)
       expect(find.text('Paneer Burger'), findsOneWidget);
       expect(find.text('Veg Pizza'), findsOneWidget);
       expect(find.text('Paneer Roll'), findsOneWidget);
@@ -134,6 +205,7 @@ void main() {
       expect(find.text('CONFIRMED'), findsOneWidget);
 
       // Navigate to My Orders
+      await tester.ensureVisible(find.text('View My Orders'));
       await tester.tap(find.text('View My Orders'));
       await tester.pumpAndSettle();
 

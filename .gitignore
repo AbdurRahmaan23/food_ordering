@@ -48,5 +48,9 @@ app.*.map.json
 .widget_preview/
 
 # Backend secrets and dependencies
+.env
+**/.env
+!.env.example
+!backend/.env.example
 backend/.env
 backend/node_modules/

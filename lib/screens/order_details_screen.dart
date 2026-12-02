@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../models/order_model.dart';
 
@@ -16,131 +17,164 @@ class OrderDetailsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text('Order #${order.orderId}')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Order & Payment Info',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 10),
-                  _DetailRow('Order ID', order.orderId),
-                  _DetailRow('User ID', order.userId),
-                  _DetailRow('Razorpay Order ID', order.razorpayOrderId),
-                  _DetailRow('Payment ID', order.paymentId ?? 'Pending'),
-                  _DetailRow('Payment Status', order.paymentStatus),
-                  _DetailRow('Order Status', order.orderStatus),
-                  _DetailRow(
-                    'Email Notification',
-                    order.emailNotificationSent ? 'Sent via Backend' : 'Not sent',
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Delivery Address',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    order.customerName,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  Text('+91 ${order.mobile}'),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${order.address}, Pincode: ${order.pincode}',
-                    style: TextStyle(color: colorScheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Items Ordered',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 10),
-                  ...order.items.map(
-                    (item) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${item.name} × ${item.quantity} (₹${item.price.toStringAsFixed(0)})',
-                            ),
-                          ),
-                          Text(
-                            '₹${item.total.toStringAsFixed(0)}',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const Divider(height: 20),
-                  _DetailRow('Subtotal', '₹${order.subtotal.toStringAsFixed(0)}'),
-                  _DetailRow(
-                    'Delivery Fee',
-                    order.deliveryFee == 0
-                        ? 'FREE'
-                        : '₹${order.deliveryFee.toStringAsFixed(0)}',
-                  ),
-                  const Divider(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: ListView(
+            padding: EdgeInsets.all(16.r),
+            children: [
+              Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(16.r),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Total Paid',
+                      Text(
+                        'Order & Payment Info',
                         style: TextStyle(
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                        ),
+                      ),
+                      SizedBox(height: 10.h),
+                      _DetailRow('Order ID', order.orderId),
+                      _DetailRow('User ID', order.userId),
+                      _DetailRow('Razorpay Order ID', order.razorpayOrderId),
+                      _DetailRow('Payment ID', order.paymentId ?? 'Pending'),
+                      _DetailRow('Payment Status', order.paymentStatus),
+                      _DetailRow('Order Status', order.orderStatus),
+                      _DetailRow(
+                        'Email Notification',
+                        order.emailNotificationSent
+                            ? 'Sent via Backend'
+                            : 'Not sent',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 12.h),
+              Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(16.r),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Delivery Address',
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                      Text(
+                        order.customerName,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14.sp,
                         ),
                       ),
                       Text(
-                        '₹${order.amount.toStringAsFixed(0)}',
+                        '+91 ${order.mobile}',
+                        style: TextStyle(fontSize: 14.sp),
+                      ),
+                      SizedBox(height: 4.h),
+                      Text(
+                        '${order.address}, Pincode: ${order.pincode}',
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                          color: colorScheme.primary,
+                          fontSize: 13.sp,
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
+              SizedBox(height: 12.h),
+              Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(16.r),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Items Ordered',
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 10.h),
+                      ...order.items.map(
+                        (item) => Padding(
+                          padding: EdgeInsets.symmetric(vertical: 4.h),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${item.name} × ${item.quantity} (₹${item.price.toStringAsFixed(0)})',
+                                  style: TextStyle(fontSize: 14.sp),
+                                ),
+                              ),
+                              Text(
+                                '₹${item.total.toStringAsFixed(0)}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14.sp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Divider(height: 20.h),
+                      _DetailRow(
+                          'Subtotal', '₹${order.subtotal.toStringAsFixed(0)}'),
+                      _DetailRow(
+                        'Delivery Fee',
+                        order.deliveryFee == 0
+                            ? 'FREE'
+                            : '₹${order.deliveryFee.toStringAsFixed(0)}',
+                      ),
+                      Divider(height: 16.h),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Total Paid',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16.sp,
+                            ),
+                          ),
+                          Text(
+                            '₹${order.amount.toStringAsFixed(0)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18.sp,
+                              color: colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -155,13 +189,14 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: EdgeInsets.symmetric(vertical: 4.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
             style: TextStyle(
+              fontSize: 14.sp,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
@@ -169,7 +204,10 @@ class _DetailRow extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14.sp,
+              ),
             ),
           ),
         ],
@@ -177,4 +215,3 @@ class _DetailRow extends StatelessWidget {
     );
   }
 }
-

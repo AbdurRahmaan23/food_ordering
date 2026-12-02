@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import '../models/order_model.dart';
@@ -49,51 +50,64 @@ class _OrdersScreenState extends State<OrdersScreen> {
           : orderProvider.orders.isEmpty
               ? Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: EdgeInsets.all(24.r),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           Icons.receipt_long_outlined,
-                          size: 64,
+                          size: 64.r,
                           color: colorScheme.outline,
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12.h),
                         Text(
                           'No orders placed yet',
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: TextStyle(
+                            fontSize: 20.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                        const SizedBox(height: 6),
+                        SizedBox(height: 6.h),
                         Text(
                           'Orders you place will appear here with payment and delivery status.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: colorScheme.onSurfaceVariant),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 )
-              : RefreshIndicator(
-                  onRefresh: () => orderProvider.fetchOrders(userId: userId),
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: orderProvider.orders.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final order = orderProvider.orders[index];
-                      return _OrderCard(
-                        order: order,
-                        paymentColor: _statusColor(order.paymentStatus),
-                        orderColor: _statusColor(order.orderStatus),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => OrderDetailsScreen(order: order),
-                            ),
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: RefreshIndicator(
+                      onRefresh: () =>
+                          orderProvider.fetchOrders(userId: userId),
+                      child: ListView.separated(
+                        padding: EdgeInsets.all(16.r),
+                        itemCount: orderProvider.orders.length,
+                        separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                        itemBuilder: (context, index) {
+                          final order = orderProvider.orders[index];
+                          return _OrderCard(
+                            order: order,
+                            paymentColor: _statusColor(order.paymentStatus),
+                            orderColor: _statusColor(order.orderStatus),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      OrderDetailsScreen(order: order),
+                                ),
+                              );
+                            },
                           );
                         },
-                      );
-                    },
+                      ),
+                    ),
                   ),
                 ),
     );
@@ -118,12 +132,12 @@ class _OrderCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(16.r),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -132,22 +146,22 @@ class _OrderCard extends StatelessWidget {
                 children: [
                   Text(
                     'Order #${order.orderId}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: 16.sp,
                     ),
                   ),
                   Text(
                     '₹${order.amount.toStringAsFixed(0)}',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 17,
+                      fontSize: 17.sp,
                       color: colorScheme.primary,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8.h),
               if (order.items.isNotEmpty)
                 Text(
                   order.items
@@ -157,13 +171,13 @@ class _OrderCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 13,
+                    fontSize: 13.sp,
                   ),
                 ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               Wrap(
-                spacing: 8,
-                runSpacing: 6,
+                spacing: 8.w,
+                runSpacing: 6.h,
                 children: [
                   _StatusChip(
                     label: 'Payment: ${order.paymentStatus}',
@@ -195,16 +209,16 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20.r),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 12.sp,
           fontWeight: FontWeight.w600,
           color: color,
         ),
@@ -212,4 +226,3 @@ class _StatusChip extends StatelessWidget {
     );
   }
 }
-

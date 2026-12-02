@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class FoodImage extends StatelessWidget {
   const FoodImage({
@@ -46,7 +47,7 @@ class FoodImage extends StatelessWidget {
         child: Center(
           child: Icon(
             _iconForFood(foodName),
-            size: (height != null && height! < 80) ? 28 : 44,
+            size: (height != null && height! < 80) ? 26.r : 38.r,
             color: colorScheme.primary,
           ),
         ),
@@ -54,7 +55,7 @@ class FoodImage extends StatelessWidget {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
+      borderRadius: BorderRadius.circular(borderRadius.r),
       child: imageUrl.isEmpty
           ? fallback()
           : Image.network(
@@ -75,4 +76,3 @@ class FoodImage extends StatelessWidget {
     );
   }
 }
-

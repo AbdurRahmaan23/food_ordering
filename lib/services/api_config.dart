@@ -3,7 +3,13 @@ import 'package:flutter/foundation.dart';
 class ApiConfig {
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
 
+  /// Optional runtime override (e.g., PC LAN IP for a physical device).
+  static String? customBaseUrl;
+
   static String get baseUrl {
+    if (customBaseUrl != null && customBaseUrl!.trim().isNotEmpty) {
+      return customBaseUrl!.trim();
+    }
     if (_envBaseUrl.isNotEmpty) {
       return _envBaseUrl;
     }
@@ -13,11 +19,15 @@ class ApiConfig {
     return 'http://localhost:3000/api';
   }
 
-  /// Test-mode Razorpay key identifier (never store Key Secret in client apps).
-  static const String razorpayTestKey = 'rzp_test_YAZLh21TJ1Cfwx';
+  static const String _envRazorpayKey =
+      String.fromEnvironment('RAZORPAY_KEY_ID');
 
-  /// Short timeout when probing a local backend before falling back to the
-  /// in-app dummy REST API transport.
-  static const Duration liveProbeTimeout = Duration(seconds: 2);
+  /// Test-mode Razorpay Key ID fallback used only if not supplied by backend
+  /// `.env` via `/api/orders/create` or `--dart-define=RAZORPAY_KEY_ID=...`.
+  static String get razorpayTestKey =>
+      _envRazorpayKey.isNotEmpty ? _envRazorpayKey : 'rzp_test_dummy_mode';
+
+  /// Timeout for REST requests (includes server-side Razorpay order creation).
+  static const Duration liveProbeTimeout = Duration(seconds: 8);
 }
 

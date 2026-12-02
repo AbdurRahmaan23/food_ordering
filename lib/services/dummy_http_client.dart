@@ -8,6 +8,7 @@ class _DummyUserRecord {
   final String email;
   final String phone;
   final String password;
+  final String? fcmToken;
 
   const _DummyUserRecord({
     required this.id,
@@ -15,7 +16,19 @@ class _DummyUserRecord {
     required this.email,
     required this.phone,
     required this.password,
+    this.fcmToken,
   });
+
+  _DummyUserRecord copyWith({String? fcmToken}) {
+    return _DummyUserRecord(
+      id: id,
+      name: name,
+      email: email,
+      phone: phone,
+      password: password,
+      fcmToken: fcmToken ?? this.fcmToken,
+    );
+  }
 
   Map<String, dynamic> toPublicJson(String token) {
     return {
@@ -23,6 +36,7 @@ class _DummyUserRecord {
       'name': name,
       'email': email,
       'phone': phone,
+      'fcm_token': fcmToken,
       'token': token,
     };
   }
@@ -109,7 +123,7 @@ class DummyHttpClient extends http.BaseClient {
       await Future<void>.delayed(simulatedLatency);
     }
 
-    final path = request.url.path;
+    final path = request.url.path.replaceAll(RegExp(r'/+$'), '');
     final method = request.method.toUpperCase();
     final bodyBytes = await request.finalize().toBytes();
     final bodyText = utf8.decode(bodyBytes);
@@ -117,11 +131,25 @@ class DummyHttpClient extends http.BaseClient {
         ? jsonDecode(bodyText) as Map<String, dynamic>
         : <String, dynamic>{};
 
+    if (method == 'GET' && (path.isEmpty || path == '/api')) {
+      return _jsonResponse(200, {
+        'success': true,
+        'service': 'dummy-food-ordering-api',
+        'counts': {
+          'users': _users.length,
+          'foods': _foods.length,
+          'orders': _orders.length,
+        },
+      });
+    }
     if (method == 'POST' && path.endsWith('/auth/register')) {
       return _handleRegister(payload);
     }
     if (method == 'POST' && path.endsWith('/auth/login')) {
       return _handleLogin(payload);
+    }
+    if (method == 'POST' && path.endsWith('/users/fcm-token')) {
+      return _handleSaveFcmToken(payload);
     }
     if (method == 'GET' && path.endsWith('/foods')) {
       return _jsonResponse(200, {'success': true, 'items': _foods});
@@ -187,6 +215,7 @@ class DummyHttpClient extends http.BaseClient {
       email: email,
       phone: phone,
       password: password,
+      fcmToken: body['fcm_token']?.toString(),
     );
     _users.add(newUser);
     final token = 'dummy_jwt_${newUser.id}_${DateTime.now().millisecondsSinceEpoch}';
@@ -201,24 +230,54 @@ class DummyHttpClient extends http.BaseClient {
   http.StreamedResponse _handleLogin(Map<String, dynamic> body) {
     final email = (body['email'] ?? '').toString().trim().toLowerCase();
     final password = (body['password'] ?? '').toString();
+    final incomingFcm = body['fcm_token']?.toString();
 
-    final matches = _users.where(
+    final index = _users.indexWhere(
       (u) => u.email.toLowerCase() == email && u.password == password,
     );
 
-    if (matches.isEmpty) {
+    if (index == -1) {
       return _jsonResponse(401, {
         'success': false,
         'message': 'Invalid email or password.',
       });
     }
 
-    final user = matches.first;
+    if (incomingFcm != null && incomingFcm.isNotEmpty) {
+      _users[index] = _users[index].copyWith(fcmToken: incomingFcm);
+    }
+
+    final user = _users[index];
     final token = 'dummy_jwt_${user.id}_${DateTime.now().millisecondsSinceEpoch}';
     return _jsonResponse(200, {
       'success': true,
       'message': 'Login successful',
       'user': user.toPublicJson(token),
+    });
+  }
+
+  http.StreamedResponse _handleSaveFcmToken(Map<String, dynamic> body) {
+    final userId = (body['user_id'] ?? '').toString().trim();
+    final fcmToken = (body['fcm_token'] ?? '').toString().trim();
+    if (userId.isEmpty || fcmToken.isEmpty) {
+      return _jsonResponse(400, {
+        'success': false,
+        'message': 'user_id and fcm_token are required.',
+      });
+    }
+    final index = _users.indexWhere((u) => u.id == userId);
+    if (index == -1) {
+      return _jsonResponse(404, {
+        'success': false,
+        'message': 'User $userId not found.',
+      });
+    }
+    _users[index] = _users[index].copyWith(fcmToken: fcmToken);
+    return _jsonResponse(200, {
+      'success': true,
+      'message': 'FCM token saved.',
+      'user_id': userId,
+      'fcm_token': fcmToken,
     });
   }
 

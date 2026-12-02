@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/user_model.dart';
 import '../services/api_service.dart';
+import '../services/fcm_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   AuthProvider(this._apiService);
@@ -34,12 +35,15 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final deviceToken = await FcmService.instance.getDeviceToken();
       final loggedInUser = await _apiService.login(
         email: email.trim(),
         password: password,
+        fcmToken: deviceToken,
       );
-      _user = loggedInUser;
+      _user = loggedInUser.copyWith(fcmToken: deviceToken);
       _apiService.setAuthToken(loggedInUser.token);
+      await _syncFcmTokenSafely(loggedInUser.id, deviceToken);
       _isLoading = false;
       notifyListeners();
       return true;
@@ -65,14 +69,14 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final registeredUser = await _apiService.register(
+      final deviceToken = await FcmService.instance.getDeviceToken();
+      await _apiService.register(
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim(),
         password: password,
+        fcmToken: deviceToken,
       );
-      _user = registeredUser;
-      _apiService.setAuthToken(registeredUser.token);
       _isLoading = false;
       notifyListeners();
       return true;
@@ -85,6 +89,14 @@ class AuthProvider extends ChangeNotifier {
     _isLoading = false;
     notifyListeners();
     return false;
+  }
+
+  Future<void> _syncFcmTokenSafely(String userId, String fcmToken) async {
+    try {
+      await _apiService.saveFcmToken(userId: userId, fcmToken: fcmToken);
+    } on Object {
+      // Non-fatal if token endpoint is temporarily unavailable
+    }
   }
 
   void logout() {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../models/order_model.dart';
 import 'orders_screen.dart';
@@ -21,140 +22,156 @@ class OrderConfirmationScreen extends StatelessWidget {
         automaticallyImplyLeading: false,
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 12),
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(24.r),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: 12.h),
+                  Center(
+                    child: Container(
+                      padding: EdgeInsets.all(20.r),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.check_circle_rounded,
+                        color: Colors.green,
+                        size: 68.r,
+                      ),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.check_circle_rounded,
-                    color: Colors.green,
-                    size: 72,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Order #${order.orderId} Confirmed!',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  SizedBox(height: 20.h),
+                  Text(
+                    'Order #${order.orderId} Confirmed!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 22.sp,
                       fontWeight: FontWeight.bold,
                     ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Payment verified successfully. Your delicious meal is being prepared.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 24),
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      _InfoRow('Order ID', order.orderId),
-                      _InfoRow('Payment ID', order.paymentId ?? '-'),
-                      _InfoRow('Amount', '₹${order.amount.toStringAsFixed(0)}'),
-                      _InfoRow('Payment Status', order.paymentStatus),
-                      _InfoRow('Order Status', order.orderStatus),
-                    ],
                   ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Card(
-                color: colorScheme.primaryContainer.withValues(alpha: 0.45),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.mark_email_read_outlined,
-                            color: colorScheme.primary,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              order.emailNotificationSent
-                                  ? 'Confirmation email triggered by backend to ${order.customerEmail}'
-                                  : 'Email confirmation pending',
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.notifications_active_outlined,
-                            color: colorScheme.primary,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              order.pushNotificationBody ??
-                                  'Order Confirmed — Your order #${order.orderId} has been confirmed.',
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 28),
-              FilledButton(
-                onPressed: () {
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OrdersScreen(),
+                  SizedBox(height: 8.h),
+                  Text(
+                    'Payment verified successfully. Your delicious meal is being prepared.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                  );
-                },
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
                   ),
-                ),
-                child: const Text('View My Orders'),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton(
-                onPressed: () {
-                  Navigator.of(context).popUntil((route) => route.isFirst);
-                },
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  SizedBox(height: 22.h),
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16.r),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(16.r),
+                      child: Column(
+                        children: [
+                          _InfoRow('Order ID', order.orderId),
+                          _InfoRow('Payment ID', order.paymentId ?? '-'),
+                          _InfoRow(
+                              'Amount', '₹${order.amount.toStringAsFixed(0)}'),
+                          _InfoRow('Payment Status', order.paymentStatus),
+                          _InfoRow('Order Status', order.orderStatus),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                child: const Text('Back to Menu'),
+                  SizedBox(height: 14.h),
+                  Card(
+                    color: colorScheme.primaryContainer.withValues(alpha: 0.45),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(14.r),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.mark_email_read_outlined,
+                                color: colorScheme.primary,
+                                size: 20.r,
+                              ),
+                              SizedBox(width: 8.w),
+                              Expanded(
+                                child: Text(
+                                  order.emailNotificationSent
+                                      ? 'Confirmation email triggered by backend to ${order.customerEmail}'
+                                      : 'Email confirmation pending',
+                                  style: TextStyle(fontSize: 13.sp),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 8.h),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.notifications_active_outlined,
+                                color: colorScheme.primary,
+                                size: 20.r,
+                              ),
+                              SizedBox(width: 8.w),
+                              Expanded(
+                                child: Text(
+                                  order.pushNotificationBody ??
+                                      'Order Confirmed — Your order #${order.orderId} has been confirmed.',
+                                  style: TextStyle(fontSize: 13.sp),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 24.h),
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const OrdersScreen(),
+                        ),
+                      );
+                    },
+                    style: FilledButton.styleFrom(
+                      minimumSize: Size.fromHeight(48.h.clamp(44, 56)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: Text(
+                      'View My Orders',
+                      style: TextStyle(fontSize: 15.sp),
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(context).popUntil((route) => route.isFirst);
+                    },
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: Size.fromHeight(48.h.clamp(44, 56)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: Text(
+                      'Back to Menu',
+                      style: TextStyle(fontSize: 15.sp),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -171,13 +188,14 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: EdgeInsets.symmetric(vertical: 6.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
             style: TextStyle(
+              fontSize: 14.sp,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
@@ -185,7 +203,10 @@ class _InfoRow extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14.sp,
+              ),
             ),
           ),
         ],
@@ -193,4 +214,3 @@ class _InfoRow extends StatelessWidget {
     );
   }
 }
-

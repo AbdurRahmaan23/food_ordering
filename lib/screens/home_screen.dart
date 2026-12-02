@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import '../models/food_item.dart';
@@ -41,30 +42,34 @@ class _HomeScreenState extends State<HomeScreen> {
       showDragHandle: true,
       builder: (context) {
         if (notifications.isEmpty) {
-          return const Padding(
-            padding: EdgeInsets.all(24),
+          return Padding(
+            padding: EdgeInsets.all(24.r),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.notifications_none, size: 42),
-                SizedBox(height: 12),
+                Icon(Icons.notifications_none, size: 42.r),
+                SizedBox(height: 12.h),
                 Text(
                   'No push notifications yet',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16.sp,
+                  ),
                 ),
-                SizedBox(height: 4),
+                SizedBox(height: 4.h),
                 Text(
                   'Order confirmation notifications will appear here.',
                   textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13.sp),
                 ),
-                SizedBox(height: 16),
+                SizedBox(height: 16.h),
               ],
             ),
           );
         }
         return ListView.separated(
           shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 24.h),
           itemCount: notifications.length,
           separatorBuilder: (_, _) => const Divider(),
           itemBuilder: (context, index) {
@@ -75,14 +80,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     Theme.of(context).colorScheme.primaryContainer,
                 child: Icon(
                   Icons.notifications_active,
+                  size: 20.r,
                   color: Theme.of(context).colorScheme.primary,
                 ),
               ),
               title: Text(
                 n.title,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.sp),
               ),
-              subtitle: Text(n.body),
+              subtitle: Text(n.body, style: TextStyle(fontSize: 13.sp)),
             );
           },
         );
@@ -103,12 +109,13 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('FreshBites'),
+            Text('FreshBites', style: TextStyle(fontSize: 19.sp)),
             Text(
               'Hi, ${auth.user?.name ?? 'Guest'} • ${foodProvider.apiModeLabel}',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+              style: TextStyle(
+                fontSize: 11.sp,
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -119,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Badge(
               isLabelVisible: orderProvider.notifications.isNotEmpty,
               label: Text('${orderProvider.notifications.length}'),
-              child: const Icon(Icons.notifications_outlined),
+              child: Icon(Icons.notifications_outlined, size: 22.r),
             ),
           ),
           IconButton(
@@ -129,11 +136,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute<void>(builder: (_) => const OrdersScreen()),
               );
             },
-            icon: const Icon(Icons.receipt_long_outlined),
+            icon: Icon(Icons.receipt_long_outlined, size: 22.r),
           ),
           IconButton(
             tooltip: 'Cart',
             onPressed: () {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
               Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const CartScreen()),
               );
@@ -141,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Badge(
               isLabelVisible: cart.totalQuantity > 0,
               label: Text('${cart.totalQuantity}'),
-              child: const Icon(Icons.shopping_cart_outlined),
+              child: Icon(Icons.shopping_cart_outlined, size: 22.r),
             ),
           ),
           IconButton(
@@ -150,23 +158,24 @@ class _HomeScreenState extends State<HomeScreen> {
               cart.clearCart();
               auth.logout();
             },
-            icon: const Icon(Icons.logout),
+            icon: Icon(Icons.logout, size: 22.r),
           ),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
             child: TextField(
               controller: _searchController,
               onChanged: foodProvider.setSearchQuery,
+              style: TextStyle(fontSize: 14.sp),
               decoration: InputDecoration(
                 hintText: 'Search Paneer Burger, Pizza, Thali...',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: Icon(Icons.search, size: 20.r),
                 suffixIcon: foodProvider.searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear),
+                        icon: Icon(Icons.clear, size: 18.r),
                         onPressed: () {
                           _searchController.clear();
                           foodProvider.setSearchQuery('');
@@ -174,32 +183,32 @@ class _HomeScreenState extends State<HomeScreen> {
                       )
                     : null,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(14.r),
                 ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                contentPadding: EdgeInsets.symmetric(vertical: 12.h),
               ),
             ),
           ),
           if (foodProvider.categories.length > 1)
             SizedBox(
-              height: 46,
+              height: 44.h.clamp(38, 52),
               child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
                 scrollDirection: Axis.horizontal,
                 itemCount: foodProvider.categories.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => SizedBox(width: 8.w),
                 itemBuilder: (context, index) {
                   final category = foodProvider.categories[index];
                   final selected = foodProvider.selectedCategory == category;
                   return FilterChip(
-                    label: Text(category),
+                    label: Text(category, style: TextStyle(fontSize: 13.sp)),
                     selected: selected,
                     onSelected: (_) => foodProvider.setCategory(category),
                   );
                 },
               ),
             ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6.h),
           Expanded(
             child: _buildFoodList(context, foodProvider, cart),
           ),
@@ -208,12 +217,12 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: cart.totalQuantity > 0
           ? SafeArea(
               child: Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
                 decoration: BoxDecoration(
                   color: colorScheme.primary,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(16.r),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.14),
@@ -231,16 +240,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Text(
                             '${cart.totalQuantity} ${cart.totalQuantity == 1 ? 'item' : 'items'} in cart',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Colors.white70,
-                              fontSize: 12,
+                              fontSize: 12.sp,
                             ),
                           ),
                           Text(
                             'Total: ₹${cart.total.toStringAsFixed(0)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Colors.white,
-                              fontSize: 16,
+                              fontSize: 16.sp,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -249,14 +258,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     FilledButton.tonalIcon(
                       onPressed: () {
+                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => const CartScreen(),
                           ),
                         );
                       },
-                      icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                      label: const Text('View Cart'),
+                      icon: Icon(Icons.shopping_bag_outlined, size: 18.r),
+                      label: Text(
+                        'View Cart',
+                        style: TextStyle(fontSize: 14.sp),
+                      ),
                     ),
                   ],
                 ),
@@ -278,25 +291,26 @@ class _HomeScreenState extends State<HomeScreen> {
     if (foodProvider.errorMessage != null && foodProvider.allItems.isEmpty) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(24.r),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 Icons.cloud_off_outlined,
-                size: 52,
+                size: 52.r,
                 color: Theme.of(context).colorScheme.error,
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               Text(
                 foodProvider.errorMessage!,
                 textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14.sp),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.h),
               FilledButton.icon(
                 onPressed: () => foodProvider.fetchFoods(forceRefresh: true),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+                icon: Icon(Icons.refresh, size: 18.r),
+                label: Text('Retry', style: TextStyle(fontSize: 14.sp)),
               ),
             ],
           ),
@@ -306,38 +320,62 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final items = foodProvider.filteredItems;
     if (items.isEmpty) {
-      return const Center(
-        child: Text('No matching dishes found.'),
+      return Center(
+        child: Text(
+          'No matching dishes found.',
+          style: TextStyle(fontSize: 15.sp),
+        ),
       );
     }
 
     return RefreshIndicator(
       onRefresh: () => foodProvider.fetchFoods(forceRefresh: true),
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final food = items[index];
-          return _FoodCard(
-            food: food,
-            quantity: cart.quantityOf(food.id),
-            onAdd: () {
-              cart.addToCart(food);
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text('${food.name} added to cart'),
-                    duration: const Duration(seconds: 1),
-                  ),
-                );
-            },
-            onIncrement: () => cart.incrementQuantity(food.id),
-            onDecrement: () => cart.decrementQuantity(food.id),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 700;
+          if (!isWide) {
+            return ListView.separated(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+              itemCount: items.length,
+              separatorBuilder: (_, _) => SizedBox(height: 12.h),
+              itemBuilder: (context, index) => _buildCardFor(items[index], cart),
+            );
+          }
+
+          final crossAxisCount = constraints.maxWidth >= 1100 ? 3 : 2;
+          return GridView.builder(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: 14.r,
+              mainAxisSpacing: 14.r,
+              mainAxisExtent: 156.r.clamp(142, 184),
+            ),
+            itemCount: items.length,
+            itemBuilder: (context, index) => _buildCardFor(items[index], cart),
           );
         },
       ),
+    );
+  }
+
+  Widget _buildCardFor(FoodItem food, CartProvider cart) {
+    return _FoodCard(
+      food: food,
+      quantity: cart.quantityOf(food.id),
+      onAdd: () {
+        cart.addToCart(food);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('${food.name} added to cart'),
+              duration: const Duration(seconds: 1),
+            ),
+          );
+      },
+      onIncrement: () => cart.incrementQuantity(food.id),
+      onDecrement: () => cart.decrementQuantity(food.id),
     );
   }
 }
@@ -360,83 +398,90 @@ class _FoodCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final imageSize = 92.r.clamp(78.0, 108.0);
 
     return Card(
       elevation: 1,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(12.r),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             FoodImage(
               imageUrl: food.imageUrl,
               foodName: food.name,
-              width: 100,
-              height: 100,
+              width: imageSize,
+              height: imageSize,
             ),
-            const SizedBox(width: 14),
+            SizedBox(width: 12.r),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(2),
+                        padding: EdgeInsets.all(2.r),
                         decoration: BoxDecoration(
                           border: Border.all(
                             color: food.isVeg ? Colors.green : Colors.red,
                             width: 1.5,
                           ),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(4.r),
                         ),
                         child: Icon(
                           Icons.circle,
-                          size: 8,
+                          size: 8.r,
                           color: food.isVeg ? Colors.green : Colors.red,
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      SizedBox(width: 6.r),
                       Expanded(
                         child: Text(
                           food.name,
-                          style: const TextStyle(
-                            fontSize: 17,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16.sp,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
-                      Icon(Icons.star, size: 16, color: Colors.amber.shade700),
-                      const SizedBox(width: 2),
+                      Icon(Icons.star, size: 15.r, color: Colors.amber.shade700),
+                      SizedBox(width: 2.r),
                       Text(
                         food.rating.toStringAsFixed(1),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          fontSize: 13,
+                          fontSize: 12.sp,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4.h),
                   Text(
                     food.description,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12.sp,
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  SizedBox(height: 8.h),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8.r,
+                    runSpacing: 6.r,
                     children: [
                       Text(
                         '₹${food.price.toStringAsFixed(0)}',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 17.sp,
                           fontWeight: FontWeight.bold,
                           color: colorScheme.primary,
                         ),
@@ -444,14 +489,17 @@ class _FoodCard extends StatelessWidget {
                       if (quantity == 0)
                         FilledButton.tonalIcon(
                           onPressed: onAdd,
-                          icon: const Icon(Icons.add_shopping_cart, size: 18),
-                          label: const Text('Add to Cart'),
+                          icon: Icon(Icons.add_shopping_cart, size: 16.r),
+                          label: Text(
+                            'Add to Cart',
+                            style: TextStyle(fontSize: 13.sp),
+                          ),
                         )
                       else
                         Container(
                           decoration: BoxDecoration(
                             color: colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(24.r),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -459,23 +507,22 @@ class _FoodCard extends StatelessWidget {
                               IconButton(
                                 visualDensity: VisualDensity.compact,
                                 onPressed: onDecrement,
-                                icon: const Icon(Icons.remove, size: 18),
+                                icon: Icon(Icons.remove, size: 17.r),
                               ),
                               Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 6),
+                                padding: EdgeInsets.symmetric(horizontal: 4.w),
                                 child: Text(
                                   '$quantity',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 15,
+                                    fontSize: 14.sp,
                                   ),
                                 ),
                               ),
                               IconButton(
                                 visualDensity: VisualDensity.compact,
                                 onPressed: onIncrement,
-                                icon: const Icon(Icons.add, size: 18),
+                                icon: Icon(Icons.add, size: 17.r),
                               ),
                             ],
                           ),
@@ -491,4 +538,3 @@ class _FoodCard extends StatelessWidget {
     );
   }
 }
-

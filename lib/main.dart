@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/auth_provider.dart';
@@ -39,16 +40,24 @@ class FoodOrderingApp extends StatelessWidget {
           create: (_) => OrderProvider(_apiService),
         ),
       ],
-      child: MaterialApp(
-        title: 'FreshBites Food Ordering',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFE65100),
-          ),
-          useMaterial3: true,
-        ),
-        home: Consumer<AuthProvider>(
+      child: ScreenUtilInit(
+        designSize: const Size(390, 844),
+        minTextAdapt: true,
+        splitScreenMode: true,
+        builder: (context, child) {
+          return MaterialApp(
+            title: 'FreshBites Food Ordering',
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xFFE65100),
+              ),
+              useMaterial3: true,
+            ),
+            home: child,
+          );
+        },
+        child: Consumer<AuthProvider>(
           builder: (context, auth, _) {
             return auth.isAuthenticated
                 ? const HomeScreen()

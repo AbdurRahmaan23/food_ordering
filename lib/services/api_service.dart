@@ -70,13 +70,13 @@ class ApiService {
   }) async {
     final uri = _uri(path, queryParameters);
 
-    Future<http.Response> sendWith(http.Client client) async {
+    Future<http.Response> sendWith(http.Client client, Uri targetUri) async {
       final encodedBody = body != null ? jsonEncode(body) : null;
       switch (method) {
         case 'GET':
-          return client.get(uri, headers: _headers);
+          return client.get(targetUri, headers: _headers);
         case 'POST':
-          return client.post(uri, headers: _headers, body: encodedBody);
+          return client.post(targetUri, headers: _headers, body: encodedBody);
         default:
           throw ApiException('Unsupported HTTP method: $method');
       }
@@ -85,14 +85,30 @@ class ApiService {
     http.Response response;
     if (preferDummyApi) {
       isUsingDummyFallback = true;
-      response = await sendWith(_dummyClient);
+      response = await sendWith(_dummyClient, uri);
     } else {
       try {
-        response = await sendWith(_liveClient).timeout(ApiConfig.liveProbeTimeout);
+        response =
+            await sendWith(_liveClient, uri).timeout(ApiConfig.liveProbeTimeout);
         isUsingDummyFallback = false;
       } on Object {
-        isUsingDummyFallback = true;
-        response = await sendWith(_dummyClient);
+        // On physical Android devices with `adb reverse tcp:3000 tcp:3000`,
+        // `127.0.0.1` reaches the host while `10.0.2.2` does not.
+        if (uri.host == '10.0.2.2') {
+          final localhostUri = uri.replace(host: '127.0.0.1');
+          try {
+            response = await sendWith(_liveClient, localhostUri)
+                .timeout(ApiConfig.liveProbeTimeout);
+            isUsingDummyFallback = false;
+            ApiConfig.customBaseUrl = 'http://127.0.0.1:3000/api';
+          } on Object {
+            isUsingDummyFallback = true;
+            response = await sendWith(_dummyClient, uri);
+          }
+        } else {
+          isUsingDummyFallback = true;
+          response = await sendWith(_dummyClient, uri);
+        }
       }
     }
 
@@ -115,6 +131,7 @@ class ApiService {
     required String email,
     required String phone,
     required String password,
+    String? fcmToken,
   }) async {
     final json = await _request(
       'POST',
@@ -124,6 +141,7 @@ class ApiService {
         'email': email,
         'phone': phone,
         'password': password,
+        if (fcmToken != null && fcmToken.isNotEmpty) 'fcm_token': fcmToken,
       },
     );
     return UserModel.fromJson(json['user'] as Map<String, dynamic>);
@@ -132,6 +150,7 @@ class ApiService {
   Future<UserModel> login({
     required String email,
     required String password,
+    String? fcmToken,
   }) async {
     final json = await _request(
       'POST',
@@ -139,9 +158,24 @@ class ApiService {
       body: {
         'email': email,
         'password': password,
+        if (fcmToken != null && fcmToken.isNotEmpty) 'fcm_token': fcmToken,
       },
     );
     return UserModel.fromJson(json['user'] as Map<String, dynamic>);
+  }
+
+  Future<void> saveFcmToken({
+    required String userId,
+    required String fcmToken,
+  }) async {
+    await _request(
+      'POST',
+      '/users/fcm-token',
+      body: {
+        'user_id': userId,
+        'fcm_token': fcmToken,
+      },
+    );
   }
 
   Future<List<FoodItem>> fetchFoods() async {

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(191) NOT NULL UNIQUE,
   phone VARCHAR(20) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  fcm_token VARCHAR(255) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -65,3 +66,4 @@ INSERT IGNORE INTO foods (id, name, description, price, image_url, category, is_
 ('FOOD102', 'Veg Pizza', 'Hand-tossed crust loaded with mozzarella, bell peppers, olives, sweet corn, and basil marinara.', 249.00, 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80', 'Pizza', 1, 4.8),
 ('FOOD103', 'Paneer Roll', 'Smoky tandoori paneer cubes, crunchy onions, and tangy green chutney wrapped in flaky paratha.', 129.00, 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=600&q=80', 'Rolls', 1, 4.5),
 ('FOOD104', 'Veg Thali', 'Complete Indian platter with paneer butter masala, dal tadka, jeera rice, 2 rotis, raita, and sweet.', 199.00, 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80', 'Thali', 1, 4.7);
+
