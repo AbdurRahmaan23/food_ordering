@@ -27,7 +27,7 @@ class ApiConfig {
   static String get razorpayTestKey =>
       _envRazorpayKey.isNotEmpty ? _envRazorpayKey : 'rzp_test_dummy_mode';
 
-  /// Timeout for REST requests (includes server-side Razorpay order creation).
-  static const Duration liveProbeTimeout = Duration(seconds: 8);
+  /// Timeout for REST requests (includes Razorpay order creation and SMTP email).
+  static const Duration liveProbeTimeout = Duration(seconds: 15);
 }
 

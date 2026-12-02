@@ -44,6 +44,7 @@ class OrderModel {
   final String pincode;
   final List<OrderItemLine> items;
   final bool emailNotificationSent;
+  final String? emailPreviewUrl;
   final String? pushNotificationTitle;
   final String? pushNotificationBody;
   final DateTime createdAt;
@@ -66,6 +67,7 @@ class OrderModel {
     required this.pincode,
     required this.items,
     this.emailNotificationSent = false,
+    this.emailPreviewUrl,
     this.pushNotificationTitle,
     this.pushNotificationBody,
     required this.createdAt,
@@ -95,6 +97,7 @@ class OrderModel {
           .map((item) => OrderItemLine.fromJson(item as Map<String, dynamic>))
           .toList(),
       emailNotificationSent: json['email_notification_sent'] as bool? ?? false,
+      emailPreviewUrl: json['email_preview_url']?.toString(),
       pushNotificationTitle: pushPayload?['title']?.toString() ??
           json['push_notification_title']?.toString(),
       pushNotificationBody: pushPayload?['body']?.toString() ??

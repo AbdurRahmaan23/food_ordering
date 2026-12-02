@@ -10,6 +10,7 @@ import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/order_provider.dart';
 import '../services/api_config.dart';
+import '../services/razorpay_web.dart';
 import 'order_confirmation_screen.dart';
 import 'razorpay_test_sheet.dart';
 
@@ -66,14 +67,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _onRazorpaySuccess(PaymentSuccessResponse response) async {
     final pendingOrder = _inFlightOrder;
     if (!mounted || pendingOrder == null) return;
+    await _verifyAndComplete(
+      pendingOrder,
+      response.paymentId ?? '',
+      response.signature ?? '',
+    );
+  }
 
+  Future<void> _verifyAndComplete(
+    OrderModel pendingOrder,
+    String paymentId,
+    String signature,
+  ) async {
+    if (!mounted) return;
     final orderProvider = context.read<OrderProvider>();
     final cart = context.read<CartProvider>();
 
     final confirmedOrder = await orderProvider.verifyPaymentAndConfirm(
       pendingOrder: pendingOrder,
-      paymentId: response.paymentId ?? '',
-      signature: response.signature ?? '',
+      paymentId: paymentId,
+      signature: signature,
     );
 
     if (!mounted) return;
@@ -111,18 +124,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _onRazorpayError(PaymentFailureResponse response) async {
     final pendingOrder = _inFlightOrder;
     if (!mounted || pendingOrder == null) return;
+    await _recordFailure(
+      pendingOrder,
+      response.message ?? 'Payment cancelled or failed (${response.code}).',
+    );
+  }
 
+  Future<void> _recordFailure(OrderModel pendingOrder, String reason) async {
+    if (!mounted) return;
     await context.read<OrderProvider>().handlePaymentFailure(
           pendingOrder: pendingOrder,
-          reason: response.message ?? 'Payment cancelled or failed.',
+          reason: reason,
         );
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          'Payment failed (${response.code}): order was NOT confirmed.',
-        ),
+        content: Text('$reason Order was NOT confirmed.'),
         backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );
@@ -192,6 +210,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _inFlightOrder = pendingOrder;
     final isRealRazorpayOrder =
         !pendingOrder.razorpayOrderId.startsWith('order_rzp_');
+
+    if (kIsWeb && isRealRazorpayOrder) {
+      final opened = await openRazorpayWebCheckout(
+        razorpayKeyId: pendingOrder.razorpayKeyId ?? ApiConfig.razorpayTestKey,
+        amountInPaise: (pendingOrder.amount * 100).round(),
+        razorpayOrderId: pendingOrder.razorpayOrderId,
+        description: 'Order #${pendingOrder.orderId}',
+        customerName: pendingOrder.customerName,
+        customerEmail: pendingOrder.customerEmail,
+        mobile: pendingOrder.mobile,
+        onSuccess: (paymentId, signature) {
+          _verifyAndComplete(pendingOrder, paymentId, signature);
+        },
+        onFailure: (reason) {
+          _recordFailure(pendingOrder, reason);
+        },
+      );
+      if (opened) return;
+    }
 
     if (_supportsNativeRazorpaySdk && isRealRazorpayOrder) {
       try {

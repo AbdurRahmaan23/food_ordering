@@ -102,11 +102,29 @@ class OrderConfirmationScreen extends StatelessWidget {
                               ),
                               SizedBox(width: 8.w),
                               Expanded(
-                                child: Text(
-                                  order.emailNotificationSent
-                                      ? 'Confirmation email triggered by backend to ${order.customerEmail}'
-                                      : 'Email confirmation pending',
-                                  style: TextStyle(fontSize: 13.sp),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      order.emailNotificationSent
+                                          ? (order.emailPreviewUrl != null
+                                              ? 'Test SMTP email sent (add SMTP_USER & SMTP_PASS in backend/.env for Gmail delivery):'
+                                              : 'Confirmation email sent to ${order.customerEmail}')
+                                          : 'Email not sent (configure SMTP_USER / SMTP_PASS in backend/.env)',
+                                      style: TextStyle(fontSize: 13.sp),
+                                    ),
+                                    if (order.emailPreviewUrl != null) ...[
+                                      SizedBox(height: 4.h),
+                                      SelectableText(
+                                        order.emailPreviewUrl!,
+                                        style: TextStyle(
+                                          fontSize: 11.sp,
+                                          color: colorScheme.primary,
+                                          decoration: TextDecoration.underline,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ),
                             ],

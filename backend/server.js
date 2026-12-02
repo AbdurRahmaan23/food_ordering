@@ -6,6 +6,7 @@ const { URL } = require('node:url');
 
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const mysql = require('mysql2/promise');
+const nodemailer = require('nodemailer');
 
 const PORT = Number(process.env.PORT || 3000);
 const DB_CONFIG = {
@@ -20,6 +21,7 @@ const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || '';
 const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || '';
 
 let pool;
+let cachedEtherealAccount = null;
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -349,10 +351,112 @@ async function fetchOrderWithItems(orderId) {
   return formatOrderRow(orderRows[0], itemRows);
 }
 
-function simulateBackendEmailAndPush(order, fcmToken) {
+async function sendOrderConfirmationEmail(order) {
+  const smtpUser = (process.env.SMTP_USER || '').trim();
+  const smtpPass = (process.env.SMTP_PASS || '').trim();
+  const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const smtpPort = Number(process.env.SMTP_PORT || 465);
+  const smtpSecure =
+    String(process.env.SMTP_SECURE || (smtpPort === 465 ? 'true' : 'false'))
+      .toLowerCase() === 'true';
+
+  let transporter;
+  let transportMode = 'smtp';
+
+  if (smtpUser && smtpPass) {
+    transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpSecure,
+      auth: { user: smtpUser, pass: smtpPass },
+    });
+  } else {
+    transportMode = 'ethereal';
+    if (!cachedEtherealAccount) {
+      cachedEtherealAccount = await nodemailer.createTestAccount();
+    }
+    transporter = nodemailer.createTransport({
+      host: cachedEtherealAccount.smtp.host,
+      port: cachedEtherealAccount.smtp.port,
+      secure: cachedEtherealAccount.smtp.secure,
+      auth: {
+        user: cachedEtherealAccount.user,
+        pass: cachedEtherealAccount.pass,
+      },
+    });
+    console.warn(
+      '[EMAIL] SMTP_USER/SMTP_PASS not set in backend/.env — using Ethereal test inbox (emails will NOT arrive in Gmail until configured).'
+    );
+  }
+
+  const configuredFrom = (process.env.SMTP_FROM || '').trim();
+  const fromAddress =
+    smtpUser && (!configuredFrom || configuredFrom.includes('freshbites.local'))
+      ? `FreshBites <${smtpUser}>`
+      : configuredFrom || 'FreshBites <no-reply@freshbites.local>';
+
+  const itemsText = (order.items || [])
+    .map((item) => `- ${item.name} x ${item.quantity}: INR ${item.total}`)
+    .join('\n');
+
+  const itemsHtml = (order.items || [])
+    .map(
+      (item) =>
+        `<li>${item.name} &times; ${item.quantity} &mdash; &#8377;${item.total}</li>`
+    )
+    .join('');
+
+  const info = await transporter.sendMail({
+    from: fromAddress,
+    to: order.customer_email,
+    subject: `Order Confirmed — #${order.order_id}`,
+    text: [
+      `Hi ${order.customer_name},`,
+      '',
+      `Your order #${order.order_id} has been confirmed!`,
+      `Order ID: ${order.order_id}`,
+      `Amount: INR ${order.amount}`,
+      `Payment Status: ${order.payment_status}`,
+      `Payment ID: ${order.payment_id || '-'}`,
+      '',
+      'Items:',
+      itemsText,
+      '',
+      `Delivery Address: ${order.address}, Pincode: ${order.pincode}`,
+    ].join('\n'),
+    html: `
+      <h2>Order Confirmed — #${order.order_id}</h2>
+      <p>Hi ${order.customer_name},</p>
+      <p>Thank you for ordering with <strong>FreshBites</strong>. Your payment has been verified.</p>
+      <table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;">
+        <tr><td><strong>Order ID</strong></td><td>${order.order_id}</td></tr>
+        <tr><td><strong>Amount</strong></td><td>&#8377;${order.amount}</td></tr>
+        <tr><td><strong>Payment Status</strong></td><td>${order.payment_status}</td></tr>
+        <tr><td><strong>Payment ID</strong></td><td>${order.payment_id || '-'}</td></tr>
+      </table>
+      ${itemsHtml ? `<h3>Items</h3><ul>${itemsHtml}</ul>` : ''}
+      <p><strong>Delivery Address:</strong> ${order.address}, Pincode: ${order.pincode}</p>
+    `,
+  });
+
+  const previewUrl =
+    transportMode === 'ethereal' ? nodemailer.getTestMessageUrl(info) : null;
+
   console.log(
-    `[EMAIL] To: ${order.customer_email} | Subject: Order Confirmed #${order.order_id} | Amount: INR ${order.amount} | Payment Status: ${order.payment_status}`
+    `[EMAIL:${transportMode.toUpperCase()}] Sent to ${order.customer_email} | Order #${order.order_id} | Amount: INR ${order.amount} | Payment Status: ${order.payment_status}`
   );
+  if (previewUrl) {
+    console.log(`[EMAIL PREVIEW URL] ${previewUrl}`);
+  }
+
+  return {
+    sent: true,
+    transport: transportMode,
+    previewUrl: previewUrl || null,
+  };
+}
+
+function logPushNotification(order, fcmToken) {
   console.log(
     `[FCM] Token: ${fcmToken || 'not_registered'} | Push Notification -> "${order.push_notification.body}"`
   );
@@ -674,19 +778,43 @@ const server = http.createServer(async (req, res) => {
       await pool.query(
         `UPDATE orders
          SET payment_id = ?, razorpay_signature = ?, payment_status = 'PAID',
-             order_status = 'CONFIRMED', email_notification_sent = 1,
+             order_status = 'CONFIRMED',
              push_notification_title = ?, push_notification_body = ?
          WHERE order_id = ?`,
         [paymentId, signature, pushTitle, pushBody, orderId]
       );
 
-      const confirmed = await fetchOrderWithItems(orderId);
+      let confirmed = await fetchOrderWithItems(orderId);
+      let emailResult = { sent: false, transport: 'smtp', previewUrl: null };
+      try {
+        emailResult = await sendOrderConfirmationEmail(confirmed);
+        if (emailResult.sent) {
+          await pool.query(
+            'UPDATE orders SET email_notification_sent = 1 WHERE order_id = ?',
+            [orderId]
+          );
+          confirmed = await fetchOrderWithItems(orderId);
+        }
+      } catch (emailErr) {
+        console.error(
+          `[EMAIL ERROR] Failed to send email for #${orderId}:`,
+          emailErr.message
+        );
+      }
+
+      if (confirmed) {
+        confirmed.email_transport = emailResult.transport;
+        if (emailResult.previewUrl) {
+          confirmed.email_preview_url = emailResult.previewUrl;
+        }
+      }
+
       const [userRows] = await pool.query(
         'SELECT fcm_token FROM users WHERE id = ?',
         [confirmed.user_id]
       );
       const userFcmToken = userRows.length > 0 ? userRows[0].fcm_token : null;
-      simulateBackendEmailAndPush(confirmed, userFcmToken);
+      logPushNotification(confirmed, userFcmToken);
 
       return sendJson(res, 200, {
         success: true,
